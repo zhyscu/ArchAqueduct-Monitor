@@ -1,4 +1,4 @@
-﻿import { createApp } from 'vue'
+import { createApp } from 'vue'
 import App from './App.vue'
 import './replica.css'
 import './flicker-fix.css'
@@ -13,12 +13,10 @@ import './cloud-controls.css'
 import './analysis-charts.css'
 import './sensor-history-pop.css'
 import './system-panels.css'
+import './system-management-enhancements.css'
 import { installInteractions } from './interactions'
+import { installSystemManagementEnhancements } from './system-management-enhancements'
+
 createApp(App).mount('#app')
 installInteractions()
-
-
-
-
-
-
+installSystemManagementEnhancements()
