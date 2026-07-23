@@ -1,4 +1,4 @@
-export interface TimeMarker {
+export interface ConstructionPeriod {
   id: string
   name: string
   startTime: string
@@ -10,13 +10,14 @@ interface StorageReaderWriter {
   setItem(key: string, value: string): void
 }
 
-export const TIME_MARKER_STORAGE_KEY = 'arch-monitor:time-markers'
+export const CONSTRUCTION_PERIOD_STORAGE_KEY = 'arch-monitor:construction-periods'
+export const LEGACY_TIME_MARKER_STORAGE_KEY = 'arch-monitor:time-markers'
 export const USER_EMAIL_STORAGE_KEY = 'arch-monitor:user-emails'
 
-export const DEFAULT_TIME_MARKERS: TimeMarker[] = [
-  { id: 'TM001', name: '初始加载完成', startTime: '2026-07-21T08:00', endTime: '2026-07-21T08:30' },
-  { id: 'TM002', name: '静载试验阶段', startTime: '2026-07-21T09:00', endTime: '2026-07-21T11:30' },
-  { id: 'TM003', name: '卸载恢复观测', startTime: '2026-07-21T13:00', endTime: '2026-07-21T15:00' },
+export const DEFAULT_CONSTRUCTION_PERIODS: ConstructionPeriod[] = [
+  { id: 'CP001', name: '初始加载完成', startTime: '2026-07-21T08:00', endTime: '2026-07-21T08:30' },
+  { id: 'CP002', name: '静载试验阶段', startTime: '2026-07-21T09:00', endTime: '2026-07-21T11:30' },
+  { id: 'CP003', name: '卸载恢复观测', startTime: '2026-07-21T13:00', endTime: '2026-07-21T15:00' },
 ]
 
 const DEFAULT_USER_EMAILS: Record<string, string> = {
@@ -26,53 +27,95 @@ const DEFAULT_USER_EMAILS: Record<string, string> = {
   USR004: 'chenmoqun@arch-monitor.cn',
 }
 
-function cloneTimeMarkers(markers: TimeMarker[]): TimeMarker[] {
-  return markers.map(marker => ({ ...marker }))
+function cloneConstructionPeriods(periods: ConstructionPeriod[]): ConstructionPeriod[] {
+  return periods.map(period => ({ ...period }))
 }
 
-export function loadTimeMarkers(storage: Pick<StorageReaderWriter, 'getItem'>): TimeMarker[] {
-  const raw = storage.getItem(TIME_MARKER_STORAGE_KEY)
-  if (!raw) return cloneTimeMarkers(DEFAULT_TIME_MARKERS)
-
+function parseConstructionPeriods(raw: string): ConstructionPeriod[] | null {
   try {
-    const parsed = JSON.parse(raw)
-    if (!Array.isArray(parsed)) return cloneTimeMarkers(DEFAULT_TIME_MARKERS)
+    const parsed: unknown = JSON.parse(raw)
+    if (!Array.isArray(parsed)) return null
+    if (parsed.length === 0) return []
 
-    const markers = parsed.filter((item): item is TimeMarker =>
+    const periods = parsed.filter((item): item is ConstructionPeriod =>
       item != null
       && typeof item.id === 'string'
       && typeof item.name === 'string'
       && typeof item.startTime === 'string'
       && typeof item.endTime === 'string',
     )
-    return markers.length > 0 ? cloneTimeMarkers(markers) : []
+    return periods.length > 0 ? cloneConstructionPeriods(periods) : null
   } catch {
-    return cloneTimeMarkers(DEFAULT_TIME_MARKERS)
+    return null
   }
 }
 
-export function saveTimeMarkers(storage: Pick<StorageReaderWriter, 'setItem'>, markers: TimeMarker[]): void {
-  storage.setItem(TIME_MARKER_STORAGE_KEY, JSON.stringify(markers))
+function writeConstructionPeriods(
+  storage: Pick<StorageReaderWriter, 'setItem'>,
+  periods: ConstructionPeriod[],
+): void {
+  try {
+    storage.setItem(CONSTRUCTION_PERIOD_STORAGE_KEY, JSON.stringify(periods))
+  } catch (error) {
+    console.error('施工时段数据保存失败：', error)
+  }
 }
 
-export function filterTimeMarkers(markers: TimeMarker[], query: string): TimeMarker[] {
-  const normalized = query.trim().toLocaleLowerCase()
-  if (!normalized) return cloneTimeMarkers(markers)
+export function loadConstructionPeriods(storage: StorageReaderWriter): ConstructionPeriod[] {
+  const currentRaw = storage.getItem(CONSTRUCTION_PERIOD_STORAGE_KEY)
+  if (currentRaw !== null) {
+    return parseConstructionPeriods(currentRaw) ?? cloneConstructionPeriods(DEFAULT_CONSTRUCTION_PERIODS)
+  }
 
-  return markers.filter(marker =>
-    `${marker.name} ${marker.startTime} ${marker.endTime}`.toLocaleLowerCase().includes(normalized),
+  const legacyRaw = storage.getItem(LEGACY_TIME_MARKER_STORAGE_KEY)
+  if (legacyRaw !== null) {
+    const migrated = parseConstructionPeriods(legacyRaw)
+    if (migrated !== null) {
+      writeConstructionPeriods(storage, migrated)
+      return migrated
+    }
+    return cloneConstructionPeriods(DEFAULT_CONSTRUCTION_PERIODS)
+  }
+
+  return cloneConstructionPeriods(DEFAULT_CONSTRUCTION_PERIODS)
+}
+
+export function saveConstructionPeriods(
+  storage: Pick<StorageReaderWriter, 'setItem'>,
+  periods: ConstructionPeriod[],
+): void {
+  writeConstructionPeriods(storage, periods)
+}
+
+export function filterConstructionPeriods(
+  periods: ConstructionPeriod[],
+  query: string,
+): ConstructionPeriod[] {
+  const normalized = query.trim().toLocaleLowerCase()
+  if (!normalized) return cloneConstructionPeriods(periods)
+
+  return periods.filter(period =>
+    `${period.name} ${period.startTime} ${period.endTime}`
+      .toLocaleLowerCase()
+      .includes(normalized),
   )
 }
 
-export function upsertTimeMarker(markers: TimeMarker[], marker: TimeMarker): TimeMarker[] {
-  const index = markers.findIndex(item => item.id === marker.id)
-  if (index < 0) return [...markers, { ...marker }]
+export function upsertConstructionPeriod(
+  periods: ConstructionPeriod[],
+  period: ConstructionPeriod,
+): ConstructionPeriod[] {
+  const exists = periods.some(item => item.id === period.id)
+  if (!exists) return [...cloneConstructionPeriods(periods), { ...period }]
 
-  return markers.map(item => item.id === marker.id ? { ...marker } : { ...item })
+  return periods.map(item => item.id === period.id ? { ...period } : { ...item })
 }
 
-export function removeTimeMarker(markers: TimeMarker[], id: string): TimeMarker[] {
-  return markers.filter(marker => marker.id !== id).map(marker => ({ ...marker }))
+export function removeConstructionPeriod(
+  periods: ConstructionPeriod[],
+  id: string,
+): ConstructionPeriod[] {
+  return periods.filter(period => period.id !== id).map(period => ({ ...period }))
 }
 
 function loadUserEmails(storage: Pick<StorageReaderWriter, 'getItem'>): Record<string, string> {
@@ -103,19 +146,19 @@ function createButton(label: string, className: string, onClick: () => void): HT
   return button
 }
 
-function getNextMarkerId(markers: TimeMarker[]): string {
-  const next = markers.reduce((max, marker) => {
-    const value = Number(marker.id.replace(/\D/g, ''))
+function getNextConstructionPeriodId(periods: ConstructionPeriod[]): string {
+  const next = periods.reduce((max, period) => {
+    const value = Number(period.id.replace(/\D/g, ''))
     return Number.isFinite(value) ? Math.max(max, value) : max
   }, 0) + 1
-  return `TM${String(next).padStart(3, '0')}`
+  return `CP${String(next).padStart(3, '0')}`
 }
 
 export function installSystemManagementEnhancements(
   rootDocument: Document = document,
   storage: StorageReaderWriter = window.localStorage,
 ): () => void {
-  let markers = loadTimeMarkers(storage)
+  let periods = loadConstructionPeriods(storage)
   let userEmails = loadUserEmails(storage)
   let pendingUserEmail = ''
   let scheduled = false
@@ -129,13 +172,13 @@ export function installSystemManagementEnhancements(
     })
   }
 
-  const openMarkerDialog = (marker?: TimeMarker) => {
+  const openConstructionPeriodDialog = (period?: ConstructionPeriod) => {
     rootDocument.querySelector('.time-marker-modal-mask')?.remove()
     const mask = rootDocument.createElement('div')
     mask.className = 'time-marker-modal-mask'
     mask.innerHTML = `
       <form class="time-marker-modal">
-        <header><h3>${marker ? '编辑时间标记' : '新增时间标记'}</h3><button type="button" aria-label="关闭">×</button></header>
+        <header><h3>${period ? '编辑施工时段' : '新增施工时段'}</h3><button type="button" aria-label="关闭">×</button></header>
         <label>标记名 *<input name="name" maxlength="50" required></label>
         <label>起始时间 *<input name="startTime" type="datetime-local" required></label>
         <label>结束时间 *<input name="endTime" type="datetime-local" required></label>
@@ -149,9 +192,9 @@ export function installSystemManagementEnhancements(
     const startInput = form.elements.namedItem('startTime') as HTMLInputElement
     const endInput = form.elements.namedItem('endTime') as HTMLInputElement
     const error = mask.querySelector('.time-marker-error') as HTMLParagraphElement
-    nameInput.value = marker?.name ?? ''
-    startInput.value = marker?.startTime ?? ''
-    endInput.value = marker?.endTime ?? ''
+    nameInput.value = period?.name ?? ''
+    startInput.value = period?.startTime ?? ''
+    endInput.value = period?.endTime ?? ''
 
     const close = () => mask.remove()
     mask.addEventListener('click', event => {
@@ -171,32 +214,32 @@ export function installSystemManagementEnhancements(
         return
       }
 
-      markers = upsertTimeMarker(markers, {
-        id: marker?.id ?? getNextMarkerId(markers),
+      periods = upsertConstructionPeriod(periods, {
+        id: period?.id ?? getNextConstructionPeriodId(periods),
         name,
         startTime: startInput.value,
         endTime: endInput.value,
       })
-      saveTimeMarkers(storage, markers)
+      saveConstructionPeriods(storage, periods)
       close()
-      rootDocument.querySelector('[data-time-marker-enhanced="true"]')?.remove()
-      renderTimeMarkerPanel()
+      rootDocument.querySelector('[data-construction-period-enhanced="true"]')?.remove()
+      renderConstructionPeriodPanel()
     })
     nameInput.focus()
   }
 
-  const renderTimeMarkerPanel = () => {
+  const renderConstructionPeriodPanel = () => {
     const page = rootDocument.querySelector<HTMLElement>('.system-page')
     const originalCard = page?.querySelector<HTMLElement>('.system-card')
     if (!page || !originalCard) return
 
     const panel = rootDocument.createElement('article')
     panel.className = 'system-workspace time-marker-workspace'
-    panel.dataset.timeMarkerEnhanced = 'true'
+    panel.dataset.constructionPeriodEnhanced = 'true'
     panel.innerHTML = `
       <header>
-        <div><h3>♢ 时间标记配置</h3><p>维护监测过程中的关键时间区段，配置结果保存在当前浏览器。</p></div>
-        <button type="button" class="blue-action marker-add">＋ 新增时间标记</button>
+        <div><h3>♢ 施工时段配置</h3><p>维护施工过程中的关键时间区段，配置结果保存在当前浏览器。</p></div>
+        <button type="button" class="blue-action marker-add">＋ 新增施工时段</button>
       </header>
       <div class="system-tools time-marker-tools">
         <input class="marker-search" placeholder="⌕ 模糊检索标记名、起始时间或结束时间...">
@@ -207,7 +250,7 @@ export function installSystemManagementEnhancements(
         <tbody></tbody>
       </table></div>`
     originalCard.style.display = 'none'
-    page.querySelector('[data-time-marker-enhanced="true"]')?.remove()
+    page.querySelector('[data-construction-period-enhanced="true"]')?.remove()
     originalCard.after(panel)
 
     const search = panel.querySelector('.marker-search') as HTMLInputElement
@@ -215,7 +258,7 @@ export function installSystemManagementEnhancements(
     const count = panel.querySelector('.marker-count') as HTMLSpanElement
 
     const renderRows = () => {
-      const filtered = filterTimeMarkers(markers, search.value)
+      const filtered = filterConstructionPeriods(periods, search.value)
       count.textContent = `共 ${filtered.length} 条记录`
       body.replaceChildren()
 
@@ -224,25 +267,25 @@ export function installSystemManagementEnhancements(
         const cell = row.insertCell()
         cell.colSpan = 5
         cell.className = 'marker-empty'
-        cell.textContent = '暂无匹配的时间标记'
+        cell.textContent = '暂无匹配的施工时段'
         return
       }
 
-      filtered.forEach((marker, index) => {
+      filtered.forEach((period, index) => {
         const row = body.insertRow()
-        row.dataset.markerId = marker.id
-        ;[String(index + 1), marker.name, formatDateTime(marker.startTime), formatDateTime(marker.endTime)].forEach(value => {
+        row.dataset.periodId = period.id
+        ;[String(index + 1), period.name, formatDateTime(period.startTime), formatDateTime(period.endTime)].forEach(value => {
           const cell = row.insertCell()
           cell.textContent = value
         })
         const actions = row.insertCell()
         actions.className = 'marker-actions'
         actions.append(
-          createButton('编辑', 'marker-edit', () => openMarkerDialog(marker)),
+          createButton('编辑', 'marker-edit', () => openConstructionPeriodDialog(period)),
           createButton('删除', 'marker-delete', () => {
-            if (!window.confirm(`确定删除时间标记“${marker.name}”吗？`)) return
-            markers = removeTimeMarker(markers, marker.id)
-            saveTimeMarkers(storage, markers)
+            if (!window.confirm(`确定删除施工时段“${period.name}”吗？`)) return
+            periods = removeConstructionPeriod(periods, period.id)
+            saveConstructionPeriods(storage, periods)
             renderRows()
           }),
         )
@@ -250,7 +293,7 @@ export function installSystemManagementEnhancements(
     }
 
     search.addEventListener('input', renderRows)
-    panel.querySelector('.marker-add')?.addEventListener('click', () => openMarkerDialog())
+    panel.querySelector('.marker-add')?.addEventListener('click', () => openConstructionPeriodDialog())
     renderRows()
   }
 
@@ -311,17 +354,19 @@ export function installSystemManagementEnhancements(
     const title = page.querySelector('h1')
     if (title && title.textContent !== '系统管理') title.textContent = '系统管理'
     const subtitle = page.querySelector('.page-head p')
-    const expectedSubtitle = '配置监测时间标记、多级预警阈值及运维账号信息。'
+    const expectedSubtitle = '配置施工时段、多级预警阈值及运维账号信息。'
     if (subtitle && subtitle.textContent !== expectedSubtitle) subtitle.textContent = expectedSubtitle
 
     const tabs = page.querySelectorAll<HTMLButtonElement>('.system-tabs button')
-    if (tabs[0] && tabs[0].textContent !== '♢ 时间标记配置') tabs[0].textContent = '♢ 时间标记配置'
+    if (tabs[0] && tabs[0].textContent !== '♢ 施工时段配置') {
+      tabs[0].textContent = '♢ 施工时段配置'
+    }
 
     const originalGeneralCard = page.querySelector<HTMLElement>('.system-card')
-    if (originalGeneralCard && !page.querySelector('[data-time-marker-enhanced="true"]')) {
-      renderTimeMarkerPanel()
+    if (originalGeneralCard && !page.querySelector('[data-construction-period-enhanced="true"]')) {
+      renderConstructionPeriodPanel()
     } else if (!originalGeneralCard) {
-      page.querySelector('[data-time-marker-enhanced="true"]')?.remove()
+      page.querySelector('[data-construction-period-enhanced="true"]')?.remove()
     }
     enhanceUserPanel()
   }
