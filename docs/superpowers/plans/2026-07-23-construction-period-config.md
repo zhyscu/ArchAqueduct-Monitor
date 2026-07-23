@@ -4,7 +4,7 @@
 
 **Goal:** 将系统管理中的“时间标记配置”调整为“施工时段配置”，保留列表增删改和模糊检索，并将旧浏览器本地数据无感迁移到施工时段专用存储键。
 
-**Architecture:** 继续使用 `src/system-management-enhancements.ts` 作为系统管理增强入口，不拆分现有账号邮箱逻辑。将纯数据 API 重命名为施工时段语义，并在加载函数中集中实现“新键优先、旧键迁移、非法数据回退”的兼容策略；界面渲染复用现有 DOM 增强结构，仅替换业务文案和调用的新 API。
+**Architecture:** 继续使用 `src/system-management-enhancements.ts` 作为系统管理增强入口，不拆分现有账号邮箱逻辑。先通过纯函数测试定义新存储键优先、旧键迁移和非法数据回退，再以模块内部临时别名保持旧界面代码可编译；最后将界面调用和可见文案全部切换为施工时段语义并删除临时别名。
 
 **Tech Stack:** Vue 3、TypeScript 5.8、Vite 6、Vitest 2、浏览器 localStorage、GitHub Actions（Node.js 20）。
 
@@ -28,8 +28,8 @@
 
 - Modify: `src/system-management-enhancements.ts` — 施工时段类型、存储迁移、列表操作和系统管理界面渲染。
 - Modify: `src/system-management.test.ts` — 施工时段迁移、持久化、检索和不可变列表操作测试。
-- Existing: `.github/workflows/ci.yml` — 使用现有工作流执行 `npm ci`、类型检查、单元测试和构建，无需修改。
-- Existing: `src/system-management-enhancements.css` — 现有列表和弹窗样式可直接复用，无需修改。
+- Existing: `.github/workflows/ci.yml` — 继续执行 `npm ci`、类型检查、单元测试和构建，无需修改。
+- Existing: `src/system-management-enhancements.css` — 复用现有列表和弹窗样式，无需修改。
 
 ---
 
@@ -39,12 +39,12 @@
 - Modify: `src/system-management.test.ts`
 
 **Interfaces:**
-- Consumes: 现有 Vitest 配置和内存存储测试替身。
-- Produces: 后续实现必须提供的 `ConstructionPeriod`、`CONSTRUCTION_PERIOD_STORAGE_KEY`、`LEGACY_TIME_MARKER_STORAGE_KEY`、`DEFAULT_CONSTRUCTION_PERIODS`、`loadConstructionPeriods()`、`saveConstructionPeriods()`、`filterConstructionPeriods()`、`upsertConstructionPeriod()`、`removeConstructionPeriod()`。
+- Consumes: 现有 Vitest 配置和内存存储替身。
+- Produces: `ConstructionPeriod`、`CONSTRUCTION_PERIOD_STORAGE_KEY`、`LEGACY_TIME_MARKER_STORAGE_KEY`、`DEFAULT_CONSTRUCTION_PERIODS`、`loadConstructionPeriods()`、`saveConstructionPeriods()`、`filterConstructionPeriods()`、`upsertConstructionPeriod()`、`removeConstructionPeriod()` 的测试契约。
 
-- [ ] **Step 1: 将测试导入和测试数据改为施工时段语义**
+- [ ] **Step 1: 用施工时段测试完整替换现有测试文件**
 
-将文件顶部替换为：
+将 `src/system-management.test.ts` 完整替换为：
 
 ```ts
 import { describe, expect, test, vi } from 'vitest'
@@ -78,17 +78,11 @@ const period: ConstructionPeriod = {
   startTime: '2026-07-22T09:00',
   endTime: '2026-07-22T10:30',
 }
-```
 
-- [ ] **Step 2: 写入新键优先和旧键迁移失败测试**
-
-加入：
-
-```ts
 describe('construction period persistence and migration', () => {
   test('prefers construction-period data when the new key exists', () => {
     const storage = new MemoryStorage()
-    const legacy = { ...period, id: 'CP001', name: '旧时间标记' }
+    const legacy = { ...period, id: 'TM001', name: '旧时间标记' }
     storage.setItem(CONSTRUCTION_PERIOD_STORAGE_KEY, JSON.stringify([period]))
     storage.setItem(LEGACY_TIME_MARKER_STORAGE_KEY, JSON.stringify([legacy]))
 
@@ -145,25 +139,22 @@ describe('construction period persistence and migration', () => {
     expect(loadConstructionPeriods(storage)).toEqual([])
   })
 
-  test('keeps in-memory data usable when storage writes fail', () => {
+  test('keeps the caller usable when storage writes fail', () => {
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined)
     const storage = {
       getItem: () => null,
       setItem: () => { throw new Error('quota exceeded') },
     }
 
-    expect(() => saveConstructionPeriods(storage, [period])).not.toThrow()
-    expect(errorSpy).toHaveBeenCalled()
-    errorSpy.mockRestore()
+    try {
+      expect(() => saveConstructionPeriods(storage, [period])).not.toThrow()
+      expect(errorSpy).toHaveBeenCalled()
+    } finally {
+      errorSpy.mockRestore()
+    }
   })
 })
-```
 
-- [ ] **Step 3: 将列表操作测试改为施工时段 API**
-
-加入：
-
-```ts
 describe('construction period list operations', () => {
   test('performs case-insensitive fuzzy search across name and time', () => {
     const periods = [
@@ -199,7 +190,7 @@ describe('construction period list operations', () => {
 })
 ```
 
-- [ ] **Step 4: 提交测试并通过 GitHub Actions 验证 RED**
+- [ ] **Step 2: 提交测试并通过 GitHub Actions 验证 RED**
 
 提交：
 
@@ -209,9 +200,9 @@ git commit -m "test: define construction period migration behavior"
 git push -u origin agent/construction-period-config
 ```
 
-验证方式：查看该提交触发的 `Frontend CI`。
+查看该提交触发的 `Frontend CI`。
 
-预期结果：`Type check` 失败，错误指向尚不存在的施工时段导出，例如 `ConstructionPeriod` 或 `loadConstructionPeriods`；`Run unit tests` 和 `Build production bundle` 因前置失败而跳过。该失败证明测试先于实现。
+预期结果：`Type check` 失败，错误明确指向尚不存在的施工时段导出，例如 `ConstructionPeriod` 或 `loadConstructionPeriods`；后续测试和构建步骤因前置失败而跳过。不得在本地运行测试验证 RED。
 
 ---
 
@@ -222,10 +213,10 @@ git push -u origin agent/construction-period-config
 - Test: `src/system-management.test.ts`
 
 **Interfaces:**
-- Consumes: Task 1 定义的导出名称和测试行为。
-- Produces: 可供界面层使用的施工时段类型、加载、保存、筛选、增改和删除函数。
+- Consumes: Task 1 定义的施工时段导出和测试行为。
+- Produces: 可供当前旧界面代码和下一任务新界面代码共同使用的施工时段数据 API。
 
-- [ ] **Step 1: 将时间标记类型和常量替换为施工时段语义**
+- [ ] **Step 1: 替换类型、存储常量和默认数据**
 
 将文件开头改为：
 
@@ -356,9 +347,22 @@ export function removeConstructionPeriod(
 }
 ```
 
-删除旧导出：`TimeMarker`、`TIME_MARKER_STORAGE_KEY`、`DEFAULT_TIME_MARKERS`、`loadTimeMarkers`、`saveTimeMarkers`、`filterTimeMarkers`、`upsertTimeMarker`、`removeTimeMarker`。
+- [ ] **Step 4: 添加模块内部临时兼容别名，保持旧界面代码可编译**
 
-- [ ] **Step 4: 提交实现并通过 GitHub Actions 验证 GREEN**
+在纯列表操作后加入以下非导出别名：
+
+```ts
+type TimeMarker = ConstructionPeriod
+const loadTimeMarkers = loadConstructionPeriods
+const saveTimeMarkers = saveConstructionPeriods
+const filterTimeMarkers = filterConstructionPeriods
+const upsertTimeMarker = upsertConstructionPeriod
+const removeTimeMarker = removeConstructionPeriod
+```
+
+删除旧的导出类型、旧存储实现和旧纯函数，但保留上述模块内部别名直到 Task 3 完成。这样 Task 2 的数据实现可以单独通过类型检查、测试和构建。
+
+- [ ] **Step 5: 提交实现并通过 GitHub Actions 验证 GREEN**
 
 提交：
 
@@ -368,16 +372,7 @@ git commit -m "feat: migrate time markers to construction periods"
 git push
 ```
 
-验证方式：查看最新提交触发的 `Frontend CI`。
-
-预期结果：
-
-- `Install dependencies` 成功。
-- `Type check` 成功。
-- `Run unit tests` 成功，施工时段迁移和列表操作测试全部通过。
-- `Build production bundle` 成功。
-
-若失败，只读取 GitHub Actions 日志定位并修改；不得在本地执行测试或构建。
+查看最新提交触发的 `Frontend CI`。预期 `Type check`、`Run unit tests` 和 `Build production bundle` 全部成功。若失败，只读取 GitHub Actions 日志定位并修正，不得在本地执行测试或构建。
 
 ---
 
@@ -389,7 +384,7 @@ git push
 
 **Interfaces:**
 - Consumes: Task 2 的 `ConstructionPeriod` 和施工时段纯函数。
-- Produces: 系统管理页中的施工时段页签、列表、弹窗、检索和本地持久化交互。
+- Produces: 系统管理页中的施工时段页签、列表、弹窗、检索和新存储键持久化交互。
 
 - [ ] **Step 1: 将界面状态和编号生成改为施工时段语义**
 
@@ -411,9 +406,11 @@ function getNextConstructionPeriodId(periods: ConstructionPeriod[]): string {
 }
 ```
 
+迁移进来的 `TM001` 等旧编号仍能参与最大数字计算，新建记录统一使用 `CP` 前缀。
+
 - [ ] **Step 2: 将新增编辑弹窗改为施工时段文案和 API**
 
-将 `openMarkerDialog` 重命名为 `openConstructionPeriodDialog`，参数类型改为 `ConstructionPeriod`，并使用以下文案：
+将 `openMarkerDialog` 重命名为 `openConstructionPeriodDialog`，参数类型改为 `ConstructionPeriod`。弹窗标题使用：
 
 ```ts
 <header><h3>${period ? '编辑施工时段' : '新增施工时段'}</h3><button type="button" aria-label="关闭">×</button></header>
@@ -431,9 +428,11 @@ periods = upsertConstructionPeriod(periods, {
 saveConstructionPeriods(storage, periods)
 ```
 
+保存后移除当前增强面板并调用 `renderConstructionPeriodPanel()` 重新渲染。
+
 - [ ] **Step 3: 将列表面板改为施工时段配置**
 
-将 `renderTimeMarkerPanel` 重命名为 `renderConstructionPeriodPanel`，并将面板模板改为：
+将 `renderTimeMarkerPanel` 重命名为 `renderConstructionPeriodPanel`，面板可见内容改为：
 
 ```html
 <header>
@@ -450,19 +449,19 @@ saveConstructionPeriods(storage, periods)
 </table></div>
 ```
 
-列表数据改为：
+列表筛选使用：
 
 ```ts
 const filtered = filterConstructionPeriods(periods, search.value)
 ```
 
-空状态改为：
+空状态使用：
 
 ```ts
 cell.textContent = '暂无匹配的施工时段'
 ```
 
-编辑和删除改为：
+编辑和删除使用：
 
 ```ts
 createButton('编辑', 'marker-edit', () => openConstructionPeriodDialog(period)),
@@ -496,9 +495,24 @@ if (tabs[0] && tabs[0].textContent !== '♢ 施工时段配置') {
 }
 ```
 
-调用 `renderConstructionPeriodPanel()`，并确保页面可见文本中不再出现“力学与物联采样”或“时间标记配置”。现有 `.time-marker-*` CSS 类名可保留，因为它们不对用户显示且可避免无关样式重构。
+调用 `renderConstructionPeriodPanel()`，并确认页面可见文本中不再出现“力学与物联采样”或“时间标记配置”。现有 `.time-marker-*` CSS 类名和 `data-time-marker-enhanced` 属性保留，因为它们不对用户显示且可避免无关样式重构。
 
-- [ ] **Step 5: 提交 UI 改动并通过 GitHub Actions 全量验证**
+- [ ] **Step 5: 删除 Task 2 的临时兼容别名**
+
+删除：
+
+```ts
+type TimeMarker = ConstructionPeriod
+const loadTimeMarkers = loadConstructionPeriods
+const saveTimeMarkers = saveConstructionPeriods
+const filterTimeMarkers = filterConstructionPeriods
+const upsertTimeMarker = upsertConstructionPeriod
+const removeTimeMarker = removeConstructionPeriod
+```
+
+在删除前确认文件中已经不存在对这些旧名称的调用。
+
+- [ ] **Step 6: 提交 UI 改动并通过 GitHub Actions 全量验证**
 
 提交：
 
@@ -508,11 +522,9 @@ git commit -m "feat: rename system panel to construction periods"
 git push
 ```
 
-验证方式：查看最新提交触发的 `Frontend CI`。
+查看最新提交触发的 `Frontend CI`。预期 `Type check`、`Run unit tests` 和 `Build production bundle` 全部成功。
 
-预期结果：`Type check`、`Run unit tests` 和 `Build production bundle` 全部成功。
-
-- [ ] **Step 6: 创建 Draft PR 并核对变更范围**
+- [ ] **Step 7: 创建 Draft PR 并核对变更范围**
 
 创建从 `agent/construction-period-config` 到 `main` 的 Draft PR，标题：
 
@@ -520,7 +532,7 @@ git push
 feat: 增加施工时段配置与旧数据迁移
 ```
 
-PR 描述必须包含：
+PR 描述：
 
 ```markdown
 ## 变更内容
@@ -540,7 +552,7 @@ PR 描述必须包含：
 - Production build：通过
 ```
 
-核对 PR 变更文件应仅包含：
+PR 变更文件应仅包含：
 
 ```text
 docs/superpowers/specs/2026-07-23-construction-period-config-design.md
@@ -549,4 +561,4 @@ src/system-management-enhancements.ts
 src/system-management.test.ts
 ```
 
-若出现其他文件，先检查并移除无关改动。PR 最新提交的 GitHub Actions 全部通过后，才可标记为 Ready for review 或合并。
+若出现其他文件，先移除无关改动。PR 最新提交的 GitHub Actions 全部通过后，才可标记为 Ready for review 或合并。
