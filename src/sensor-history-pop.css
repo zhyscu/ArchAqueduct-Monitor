@@ -1,0 +1,12 @@
+.sensor-history-pop{position:absolute;z-index:8;right:26px;top:150px;width:360px;padding:18px 20px;border:1px solid #2b3b56;border-radius:18px;background:#07101eef;box-shadow:0 20px 60px #000b;color:#dce5f2;backdrop-filter:blur(8px)}
+.sensor-history-pop h3{margin:0 0 16px;padding-bottom:13px;border-bottom:1px solid #27344a;font-size:15px;color:#f0f5fb}
+.sensor-pop-close{position:absolute;right:15px;top:13px;border:0;background:transparent;color:#738198;font-size:25px;cursor:pointer}
+.sensor-pop-stage{display:flex;align-items:center;gap:9px;margin:-2px 0 12px;color:#718097;font-size:11px}
+.sensor-pop-stage select{flex:1;height:30px;padding:0 10px;border:1px solid #26344b;border-radius:7px;background:#111a2d;color:#cbd5e1;outline:none}
+.sensor-pop-field{display:grid;grid-template-columns:67px 1fr;align-items:center;margin:10px 0;font-size:12px}
+.sensor-pop-field span{color:#718097}.sensor-pop-field b{height:31px;padding:7px 12px;border:1px solid #26344b;border-radius:7px;background:#111a2d;color:#cbd5e1;font-weight:500}
+.sensor-history-pop svg{display:block;width:100%;height:190px;margin-top:16px;border:1px solid #1b2940;border-radius:12px;background:#050b1b}
+.sensor-history-pop svg line{stroke:#1b2a42;stroke-width:1;stroke-dasharray:4 4}.sensor-history-pop svg polyline{fill:none;stroke:#56b8f5;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}.sensor-history-pop svg circle{fill:#56b8f5;stroke:#07101e;stroke-width:2}.sensor-history-pop svg text{fill:#67758c;font:9px monospace}
+.sensor-history-pop footer{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:13px;padding-top:12px;border-top:1px solid #253248;text-align:center}
+.sensor-history-pop footer span{color:#718097;font-size:10px}.sensor-history-pop footer b{display:block;margin-top:7px;color:#43baf7}.sensor-history-pop footer span:first-child b{color:#f05d65}.sensor-history-pop footer span:nth-child(2) b{color:#44d49d}
+.threshold-card.selected{border-color:#31b6ef!important;box-shadow:0 0 0 1px #31b6ef55,0 0 18px #0ea5e933!important;background:#071526!important}

@@ -1,0 +1,6 @@
+.exact-visual{grid-template-columns:270px minmax(0,1fr)!important}
+.generated-line-chart{display:block;flex:1;width:100%;min-height:260px;margin-top:20px;border:1px solid #17243a;border-radius:9px;background:#070e20;overflow:visible}
+.generated-line-chart .chart-grid{stroke:#1b2a42;stroke-width:1;stroke-dasharray:5 5}
+.generated-line-chart .chart-y-label{fill:#65758d;font:11px monospace;text-anchor:end}
+.generated-line-chart .chart-x-label{fill:#65758d;font:11px monospace;text-anchor:middle}
+.analysis-chart.compare .generated-line-chart{min-height:240px}

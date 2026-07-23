@@ -1,0 +1,10 @@
+.threshold-scroll{overflow-x:hidden!important}
+.threshold-card{min-width:0;padding:12px 8px}
+.threshold-card-head{gap:4px;min-width:0}
+.threshold-card-head>b{padding:5px 6px;font-size:9px;flex:none}
+.threshold-card-head>strong{font-size:9px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.threshold-card-head>span{font-size:7px;flex:none;margin-left:0}
+.threshold-card-head>em{font-size:7px;padding:3px 4px;flex:none}
+.threshold-levels{gap:4px}
+.threshold-levels>span{font-size:7px}
+.threshold-levels b{font-size:10px}

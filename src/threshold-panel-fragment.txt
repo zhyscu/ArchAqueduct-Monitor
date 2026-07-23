@@ -1,0 +1,11 @@
+<div class="threshold-panel">
+  <header><span>♧</span><h4>当前场景测点报警阈值</h4><em><b>5/21</b> 已配</em></header>
+  <div class="threshold-search"><Search/><input placeholder="搜索测点编号 / 名称 / 指标..."></div>
+  <nav class="threshold-tabs"><button class="on" data-threshold-filter="all">全部(21)</button><button data-threshold-filter="configured">已给定阈值(5)</button><button data-threshold-filter="empty">置空(16)</button></nav>
+  <div class="threshold-scroll">
+    <article class="threshold-card empty" data-configured="false"><div class="threshold-card-head"><b>D01</b><strong>D01(拱脚水平位移)</strong><span>（mm）</span><em>未给定(置空)</em></div><div class="threshold-levels"><span>一级(黄色)<b>-</b></span><span>二级(橙色)<b>-</b></span><span>三级(红色)<b>-</b></span></div></article>
+    <article class="threshold-card configured selected" data-configured="true"><div class="threshold-card-head"><b>D03</b><strong>D03(拱顶竖向位移)</strong><span>（mm）</span><em>已配阈值</em></div><div class="threshold-levels"><span>一级(黄色)<b>≥10</b></span><span>二级(橙色)<b>≥20</b></span><span>三级(红色)<b>≥30</b></span></div></article>
+    <article class="threshold-card empty" data-configured="false"><div class="threshold-card-head"><b>D05</b><strong>D05(L/4竖向位移)</strong><span>（mm）</span><em>未给定(置空)</em></div><div class="threshold-levels"><span>一级(黄色)<b>-</b></span><span>二级(橙色)<b>-</b></span><span>三级(红色)<b>-</b></span></div></article>
+    <article class="threshold-card empty" data-configured="false"><div class="threshold-card-head"><b>D07</b><strong>D07(3L/4竖向位移)</strong><span>（mm）</span><em>未给定(置空)</em></div><div class="threshold-levels"><span>一级(黄色)<b>-</b></span><span>二级(橙色)<b>-</b></span><span>三级(红色)<b>-</b></span></div></article>
+  </div>
+</div>
