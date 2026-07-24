@@ -1,4 +1,5 @@
 import { createApp, type App as VueApplication } from 'vue'
+import { setTextContentIfChanged } from './dom-sync'
 import WarningCenterPage from './pages/WarningCenterPage.vue'
 import {
   getDashboardStatistics,
@@ -10,19 +11,6 @@ import {
 interface StorageReaderWriter {
   getItem(key: string): string | null
   setItem(key: string, value: string): void
-}
-
-interface TextContentTarget {
-  textContent: string | null
-}
-
-export function setTextContentIfChanged(
-  target: TextContentTarget | null | undefined,
-  value: string,
-): boolean {
-  if (!target || target.textContent === value) return false
-  target.textContent = value
-  return true
 }
 
 function findWarningMenuButton(rootDocument: Document): HTMLButtonElement | null {
