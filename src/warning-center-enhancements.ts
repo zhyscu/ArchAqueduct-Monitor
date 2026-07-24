@@ -1,4 +1,5 @@
 import { createApp, type App as VueApplication } from 'vue'
+import { setTextContentIfChanged } from './dom-sync'
 import WarningCenterPage from './pages/WarningCenterPage.vue'
 import {
   getDashboardStatistics,
@@ -22,10 +23,10 @@ function updateWarningPageStatistics(rootDocument: Document, alerts: AlertRecord
   const values = [statistics.critical, statistics.warning, statistics.attention, statistics.normal]
   const cards = Array.from(rootDocument.querySelectorAll<HTMLElement>('.warning-center-content .warning-stat strong'))
   values.forEach((value, index) => {
-    if (cards[index]) cards[index].textContent = String(value)
+    setTextContentIfChanged(cards[index], String(value))
   })
   const total = rootDocument.querySelector<HTMLElement>('.warning-center-content .donut strong')
-  if (total) total.textContent = String(statistics.total)
+  setTextContentIfChanged(total, String(statistics.total))
 }
 
 function updateGlobalWarningCounts(rootDocument: Document, alerts: AlertRecord[]): void {
@@ -34,22 +35,22 @@ function updateGlobalWarningCounts(rootDocument: Document, alerts: AlertRecord[]
 
   const warningMenuButton = findWarningMenuButton(rootDocument)
   const menuBadge = warningMenuButton?.querySelector('em')
-  if (menuBadge) menuBadge.textContent = String(count)
+  setTextContentIfChanged(menuBadge, String(count))
 
   const noticeWrap = rootDocument.querySelector<HTMLElement>('.top .tools .pop-wrap')
   const bellBadge = noticeWrap?.querySelector('.icon em')
-  if (bellBadge) bellBadge.textContent = String(count)
+  setTextContentIfChanged(bellBadge, String(count))
 
   const noticePopup = noticeWrap?.querySelector<HTMLElement>('.pop')
   const unresolvedLabel = noticePopup?.querySelector('span')
-  if (unresolvedLabel) unresolvedLabel.textContent = `${count} 条未解决`
+  setTextContentIfChanged(unresolvedLabel, `${count} 条未解决`)
 
   if (!noticePopup) return
 
   const existingRows = Array.from(noticePopup.querySelectorAll('p'))
   if (unresolved.length === 0) {
     const emptyRow = existingRows[0] ?? rootDocument.createElement('p')
-    emptyRow.textContent = '当前无未解决预警'
+    setTextContentIfChanged(emptyRow, '当前无未解决预警')
     if (!emptyRow.isConnected) noticePopup.append(emptyRow)
     existingRows.slice(1).forEach(row => row.remove())
     return
@@ -57,7 +58,7 @@ function updateGlobalWarningCounts(rootDocument: Document, alerts: AlertRecord[]
 
   unresolved.slice(0, 2).forEach((alert, index) => {
     const row = existingRows[index] ?? rootDocument.createElement('p')
-    row.textContent = `${alert.point}　${alert.value}`
+    setTextContentIfChanged(row, `${alert.point}　${alert.value}`)
     if (!row.isConnected) noticePopup.append(row)
   })
   existingRows.slice(Math.min(2, unresolved.length)).forEach(row => row.remove())
