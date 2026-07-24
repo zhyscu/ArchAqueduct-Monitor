@@ -14,9 +14,13 @@ import './analysis-charts.css'
 import './sensor-history-pop.css'
 import './system-panels.css'
 import './system-management-enhancements.css'
+import './alarm-levels.css'
+import './warning-center.css'
 import { installInteractions } from './interactions'
 import { installSystemManagementEnhancements } from './system-management-enhancements'
+import { installWarningCenterEnhancements } from './warning-center-enhancements'
 
 createApp(App).mount('#app')
 installInteractions()
 installSystemManagementEnhancements()
+installWarningCenterEnhancements()
