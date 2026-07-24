@@ -28,20 +28,23 @@ function updateGlobalWarningCounts(rootDocument: Document, alerts: AlertRecord[]
   const unresolvedLabel = noticePopup?.querySelector('span')
   if (unresolvedLabel) unresolvedLabel.textContent = `${count} 条未解决`
 
-  if (noticePopup) {
-    const existingRows = Array.from(noticePopup.querySelectorAll('p'))
-    unresolved.slice(0, 2).forEach((alert, index) => {
-      const row = existingRows[index] ?? rootDocument.createElement('p')
-      row.textContent = `${alert.point}　${alert.value}`
-      if (!row.isConnected) noticePopup.append(row)
-    })
-    existingRows.slice(Math.min(2, unresolved.length)).forEach(row => row.remove())
-    if (unresolved.length === 0) {
-      const empty = rootDocument.createElement('p')
-      empty.textContent = '当前无未解决预警'
-      noticePopup.append(empty)
-    }
+  if (!noticePopup) return
+
+  const existingRows = Array.from(noticePopup.querySelectorAll('p'))
+  if (unresolved.length === 0) {
+    const emptyRow = existingRows[0] ?? rootDocument.createElement('p')
+    emptyRow.textContent = '当前无未解决预警'
+    if (!emptyRow.isConnected) noticePopup.append(emptyRow)
+    existingRows.slice(1).forEach(row => row.remove())
+    return
   }
+
+  unresolved.slice(0, 2).forEach((alert, index) => {
+    const row = existingRows[index] ?? rootDocument.createElement('p')
+    row.textContent = `${alert.point}　${alert.value}`
+    if (!row.isConnected) noticePopup.append(row)
+  })
+  existingRows.slice(Math.min(2, unresolved.length)).forEach(row => row.remove())
 }
 
 export function installWarningCenterEnhancements(
