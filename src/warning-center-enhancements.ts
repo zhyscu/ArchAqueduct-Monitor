@@ -1,6 +1,11 @@
 import { createApp, type App as VueApplication } from 'vue'
 import WarningCenterPage from './pages/WarningCenterPage.vue'
-import { getUnresolvedCount, loadAlerts, type AlertRecord } from './warning-center'
+import {
+  getDashboardStatistics,
+  getUnresolvedCount,
+  loadAlerts,
+  type AlertRecord,
+} from './warning-center'
 
 interface StorageReaderWriter {
   getItem(key: string): string | null
@@ -10,6 +15,17 @@ interface StorageReaderWriter {
 function findWarningMenuButton(rootDocument: Document): HTMLButtonElement | null {
   return Array.from(rootDocument.querySelectorAll<HTMLButtonElement>('.sidebar nav button'))
     .find(button => button.querySelector('span')?.textContent?.trim() === '预警中心') ?? null
+}
+
+function updateWarningPageStatistics(rootDocument: Document, alerts: AlertRecord[]): void {
+  const statistics = getDashboardStatistics(alerts)
+  const values = [statistics.critical, statistics.warning, statistics.attention, statistics.normal]
+  const cards = Array.from(rootDocument.querySelectorAll<HTMLElement>('.warning-center-content .warning-stat strong'))
+  values.forEach((value, index) => {
+    if (cards[index]) cards[index].textContent = String(value)
+  })
+  const total = rootDocument.querySelector<HTMLElement>('.warning-center-content .donut strong')
+  if (total) total.textContent = String(statistics.total)
 }
 
 function updateGlobalWarningCounts(rootDocument: Document, alerts: AlertRecord[]): void {
@@ -56,6 +72,11 @@ export function installWarningCenterEnhancements(
   let warningApp: VueApplication<Element> | null = null
   let scheduled = false
 
+  const synchronizeDisplay = () => {
+    updateGlobalWarningCounts(rootDocument, alerts)
+    updateWarningPageStatistics(rootDocument, alerts)
+  }
+
   const clearDetachedApp = () => {
     if (!mountedPage || mountedPage.isConnected) return
     warningApp?.unmount()
@@ -65,7 +86,7 @@ export function installWarningCenterEnhancements(
 
   const enhance = () => {
     clearDetachedApp()
-    updateGlobalWarningCounts(rootDocument, alerts)
+    synchronizeDisplay()
 
     const page = rootDocument.querySelector<HTMLElement>('.warning-page')
     if (!page || page.dataset.warningCenterEnhanced === 'true') return
@@ -79,11 +100,12 @@ export function installWarningCenterEnhancements(
       alerts: alerts.map(alert => ({ ...alert })),
       onAlertsChange: (nextAlerts: AlertRecord[]) => {
         alerts = nextAlerts.map(alert => ({ ...alert }))
-        updateGlobalWarningCounts(rootDocument, alerts)
+        queueMicrotask(synchronizeDisplay)
       },
     })
     warningApp.mount(mountPoint)
     mountedPage = page
+    synchronizeDisplay()
   }
 
   const scheduleEnhancement = () => {
