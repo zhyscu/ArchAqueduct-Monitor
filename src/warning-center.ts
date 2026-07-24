@@ -20,6 +20,14 @@ export interface AlertStatistics {
   resolved: number
 }
 
+export interface DashboardStatistics {
+  critical: number
+  warning: number
+  attention: number
+  normal: number
+  total: number
+}
+
 export interface NotificationRecipient {
   id: string
   name: string
@@ -46,6 +54,13 @@ export const ALERT_LEVEL_CLASS: Record<AlertLevel, string> = {
   warning: 'alarm-level-warning',
   critical: 'alarm-level-critical',
 }
+
+const WARNING_DASHBOARD_BASELINE = {
+  critical: 5,
+  warning: 11,
+  attention: 16,
+  normal: 156,
+} as const
 
 export const DEFAULT_ALERTS: AlertRecord[] = [
   {
@@ -161,6 +176,20 @@ export function getAlertStatistics(alerts: AlertRecord[]): AlertStatistics {
     statistics[alert.level] += 1
     return statistics
   }, { critical: 0, warning: 0, attention: 0, resolved: 0 })
+}
+
+export function getDashboardStatistics(alerts: AlertRecord[]): DashboardStatistics {
+  const active = getAlertStatistics(alerts)
+  const dashboard = {
+    critical: WARNING_DASHBOARD_BASELINE.critical + active.critical,
+    warning: WARNING_DASHBOARD_BASELINE.warning + active.warning,
+    attention: WARNING_DASHBOARD_BASELINE.attention + active.attention,
+    normal: WARNING_DASHBOARD_BASELINE.normal + active.resolved,
+  }
+  return {
+    ...dashboard,
+    total: dashboard.critical + dashboard.warning + dashboard.attention + dashboard.normal,
+  }
 }
 
 export function getUnresolvedCount(alerts: AlertRecord[]): number {
