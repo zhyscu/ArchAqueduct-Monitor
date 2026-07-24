@@ -1,0 +1,57 @@
+:root {
+  --alarm-attention: #facc15;
+  --alarm-warning: #f97316;
+  --alarm-critical: #ef4444;
+  --alarm-normal: #22c55e;
+}
+
+.alarm-level-attention { color: var(--alarm-attention); }
+.alarm-level-warning { color: var(--alarm-warning); }
+.alarm-level-critical { color: var(--alarm-critical); }
+
+.threshold-levels span:nth-child(1) { border-color: color-mix(in srgb, var(--alarm-attention) 45%, transparent); }
+.threshold-levels span:nth-child(1) b { color: var(--alarm-attention); }
+.threshold-levels span:nth-child(2) { border-color: color-mix(in srgb, var(--alarm-warning) 45%, transparent); }
+.threshold-levels span:nth-child(2) b { color: var(--alarm-warning); }
+.threshold-levels span:nth-child(3) { border-color: color-mix(in srgb, var(--alarm-critical) 45%, transparent); }
+.threshold-levels span:nth-child(3) b { color: var(--alarm-critical); }
+
+.level-badge {
+  display: inline-flex;
+  min-width: 44px;
+  justify-content: center;
+  padding: 4px 9px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.warning-stat {
+  position: relative;
+  overflow: hidden;
+  border-left: 3px solid currentColor;
+}
+
+.warning-stat span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.warning-stat span i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 0 4px color-mix(in srgb, currentColor 18%, transparent);
+}
+
+.warning-stat strong { color: currentColor; }
+.warning-stat small { color: #718097; }
+.warning-stat.normal-stat { color: var(--alarm-normal); }
+
+.alarm-map .point.alarm-level-attention { color: var(--alarm-attention); }
+.alarm-map .point.alarm-level-warning { color: var(--alarm-warning); }
+.alarm-map .point.alarm-level-critical { color: var(--alarm-critical); }
