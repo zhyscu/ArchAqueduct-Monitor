@@ -7,6 +7,7 @@ import {
   NOTIFICATION_SETTINGS_STORAGE_KEY,
   addNotificationRecipient,
   getAlertStatistics,
+  getDashboardStatistics,
   getUnresolvedCount,
   loadAlerts,
   loadNotificationSettings,
@@ -56,6 +57,28 @@ describe('warning statistics and status transitions', () => {
       warning: 1,
       attention: 1,
       resolved: 1,
+    })
+  })
+
+  test('preserves the existing dashboard totals while deriving live changes from alert records', () => {
+    expect(getDashboardStatistics(DEFAULT_ALERTS)).toEqual({
+      critical: 6,
+      warning: 12,
+      attention: 17,
+      normal: 157,
+      total: 192,
+    })
+  })
+
+  test('moves a resolved warning from the warning total to the normal total', () => {
+    const resolved = updateAlertStatus(DEFAULT_ALERTS, 'ALT002', 'resolved', '现场勘测巡查员')
+
+    expect(getDashboardStatistics(resolved)).toEqual({
+      critical: 6,
+      warning: 11,
+      attention: 17,
+      normal: 158,
+      total: 192,
     })
   })
 
