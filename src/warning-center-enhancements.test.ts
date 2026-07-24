@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { setTextContentIfChanged } from './warning-center-enhancements'
+import { setTextContentIfChanged } from './dom-sync'
 
 class TextTarget {
   private value: string | null
